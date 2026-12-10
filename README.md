@@ -1,75 +1,26 @@
-# React + TypeScript + Vite
+# OIDC React example
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A React SPA that signs in with an OpenID Connect provider using authorization code flow with PKCE. It shows available profile claims and signs out locally and at the provider.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Register a **public SPA client** with your provider. Enable authorization code flow with PKCE (S256), the `openid` and `profile` scopes, and RP-initiated logout. Do not configure a client secret in the SPA.
+2. Register these exact URLs for the default Vite development server:
+   - Sign-in redirect URI: `http://localhost:5173/`
+   - Post-logout redirect URI: `http://localhost:5173/?logout=1`
+   - Allowed browser origin, if required: `http://localhost:5173`
+3. Ensure the provider exposes OIDC discovery and an end-session endpoint, permits browser CORS access to the discovery and token endpoints, and returns the logout `state` parameter.
+4. Copy `.env.example` to `.env.local` and set `VITE_OIDC_AUTHORITY` to the issuer URL and `VITE_OIDC_CLIENT_ID` to the public client ID.
+5. Run `npm install` and `npm run dev`, then open the URL shown by Vite.
 
-## React Compiler
+Vite embeds `VITE_` variables in the browser bundle at build time; they are public, not secrets. Restart the dev server after changing them, and rebuild for deployment. Use HTTPS for the issuer except for local development on localhost or a loopback address.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+For another origin, port, or Vite base path, register the corresponding application base URL and that same URL with `?logout=1` appended. The host must serve the SPA at its base URL. Provider configuration varies; consult its documentation for SPA, CORS, and logout settings.
 
-## Expanding the ESLint configuration
+## Behavior and verification
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Sign in, confirm the returned profile, reload the same tab, and sign out. Verify that the app returns to the signed-out screen and the provider session also ends. The profile only shows claims the provider returns; email, name, and username may be absent.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+The local session and protocol state are stored in session storage for the current browser tab. Closing the tab ends local persistence but does not itself sign out at the provider. Automatic token renewal is disabled; when the session expires, sign in again. Provider logout requires the provider's end-session endpoint and can fail independently of local session removal; the app reports such failures.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Run `npm test`, `npm run build`, and `npm run lint` for local checks. A real-provider sign-in and logout must be verified with your own registered client.
