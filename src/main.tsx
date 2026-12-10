@@ -2,7 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { WebStorageStateStore } from 'oidc-client-ts'
 import { AuthProvider } from 'react-oidc-context'
-import { getOidcConfig, getSigninCallbackError } from './auth'
+import { getOidcConfig, getSigninCallbackError, getSigninReturnUrl } from './auth'
+import { router } from './router'
 import './index.css'
 import App from './App.tsx'
 
@@ -17,7 +18,7 @@ const callbackError = isLogoutCallback ? undefined : getSigninCallbackError(
   window.location.search,
   window.location.hash,
 )
-const clearCallbackUrl = () => window.history.replaceState({}, document.title, appUrl)
+const clearCallbackUrl = () => router.history.replace(new URL(appUrl).pathname)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -41,7 +42,10 @@ createRoot(document.getElementById('root')!).render(
         automaticSilentRenew={false}
         skipSigninCallback={isLogoutCallback}
         matchSignoutCallback={() => isLogoutCallback}
-        onSigninCallback={clearCallbackUrl}
+        onSigninCallback={(user) => {
+          const url = new URL(getSigninReturnUrl(user?.state, appUrl))
+          router.history.replace(url.pathname + url.search + url.hash)
+        }}
         onSignoutCallback={(response) => {
           if (!response) throw new Error('The provider did not return the expected logout state.')
           clearCallbackUrl()

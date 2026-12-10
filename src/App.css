@@ -11,6 +11,12 @@
   margin-top: 1.25rem;
 }
 
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
 dl {
   display: grid;
   grid-template-columns: max-content 1fr;

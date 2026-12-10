@@ -2,8 +2,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useAuth } from 'react-oidc-context'
-import App from '../src/App'
-import { getOidcConfig, getSigninCallbackError } from '../src/auth'
+import Authentication from '../src/Authentication'
+import Profile from '../src/Profile'
+import { getOidcConfig, getSigninCallbackError, getSigninReturnUrl } from '../src/auth'
 
 vi.mock('react-oidc-context', () => ({ useAuth: vi.fn() }))
 const events = { addAccessTokenExpired: () => () => {} }
@@ -38,12 +39,22 @@ describe('OIDC configuration', () => {
     expect(getSigninCallbackError('?code=abc&state=xyz', '')).toBeUndefined()
     expect(getSigninCallbackError('', '')).toBeUndefined()
   })
+
+  it('only restores a same-origin path within the app base', () => {
+    const appUrl = 'https://app.example/app/'
+    expect(getSigninReturnUrl({ returnTo: '/app/profile?tab=details#section' }, appUrl))
+      .toBe('https://app.example/app/profile?tab=details#section')
+    expect(getSigninReturnUrl(undefined, appUrl)).toBe(appUrl)
+    expect(() => getSigninReturnUrl({ returnTo: '//evil.example/' }, appUrl)).toThrow(/return path/)
+    expect(() => getSigninReturnUrl({ returnTo: '/outside' }, appUrl)).toThrow(/return path/)
+    expect(() => getSigninReturnUrl({ returnTo: 123 }, appUrl)).toThrow(/return path/)
+  })
 })
 
 describe('authentication UI', () => {
   it('shows loading instead of a sign-in button while initializing', () => {
     vi.mocked(useAuth).mockReturnValue({ isLoading: true, events })
-    render(<App />)
+    render(<Authentication><Profile /></Authentication>)
     expect(screen.getByRole('status').textContent).toMatch(/Loading/)
     expect(screen.queryByRole('button')).toBeNull()
   })
@@ -51,9 +62,9 @@ describe('authentication UI', () => {
   it('starts sign-in when signed out', () => {
     const signinRedirect = vi.fn()
     vi.mocked(useAuth).mockReturnValue({ isLoading: false, isAuthenticated: false, signinRedirect, events })
-    render(<App />)
+    render(<Authentication><Profile /></Authentication>)
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(signinRedirect).toHaveBeenCalledOnce()
+    expect(signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/' } })
   })
 
   it('shows available claims and starts provider logout with state', () => {
@@ -65,7 +76,7 @@ describe('authentication UI', () => {
       signoutRedirect,
       events,
     })
-    render(<App />)
+    render(<Authentication><Profile /></Authentication>)
     expect(screen.getByText('Example User')).toBeTruthy()
     expect(screen.getByText('user-123')).toBeTruthy()
     expect(screen.queryByText('Email')).toBeNull()
@@ -84,7 +95,7 @@ describe('authentication UI', () => {
       signoutRedirect: vi.fn(),
       events: { addAccessTokenExpired: (notify) => { notifyExpiry = notify; return () => {} } },
     })
-    render(<App />)
+    render(<Authentication><Profile /></Authentication>)
     expect(screen.getByText('Signed in')).toBeTruthy()
     act(() => { expired = true; notifyExpiry() })
     expect(screen.getByText(/session has expired/)).toBeTruthy()
@@ -100,7 +111,7 @@ describe('authentication UI', () => {
       signinRedirect: vi.fn(),
       events,
     })
-    render(<App />)
+    render(<Authentication><Profile /></Authentication>)
     expect(screen.getByRole('alert').textContent).toMatch(/may still be signed in at the provider/)
     expect(screen.getByRole('alert').textContent).toMatch(/Logout failed/)
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
@@ -114,7 +125,7 @@ describe('authentication UI', () => {
       signinRedirect: vi.fn(),
       events,
     })
-    render(<App />)
+    render(<Authentication><Profile /></Authentication>)
     expect(screen.getByRole('alert').textContent).toMatch(/Authentication failed.*Invalid state/)
   })
 })

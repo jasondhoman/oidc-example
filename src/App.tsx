@@ -1,13 +1,9 @@
-import Authentication from './Authentication'
+import { RouterProvider } from '@tanstack/react-router'
+import { router } from './router'
 import './App.css'
 
 function App() {
-  return (
-    <main className="card">
-      <h1>OpenID Connect example</h1>
-      <Authentication />
-    </main>
-  )
+  return <RouterProvider router={router} />
 }
 
 export default App

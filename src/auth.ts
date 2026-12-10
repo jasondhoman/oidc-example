@@ -45,3 +45,26 @@ export function getSigninCallbackError(search: string, hash: string) {
     }
   }
 }
+
+export function getSigninReturnUrl(state: unknown, appUrl: string) {
+  if (state === undefined) return appUrl
+
+  if (typeof state !== 'object' || state === null || !('returnTo' in state) ||
+      typeof state.returnTo !== 'string') {
+    throw new Error('Invalid sign-in return path.')
+  }
+
+  let url: URL
+  try {
+    url = new URL(state.returnTo, appUrl)
+  } catch {
+    throw new Error('Invalid sign-in return path.')
+  }
+
+  const base = new URL(appUrl)
+  if (url.origin !== base.origin ||
+      !(url.pathname === base.pathname.slice(0, -1) || url.pathname.startsWith(base.pathname))) {
+    throw new Error('Invalid sign-in return path.')
+  }
+  return url.href
+}

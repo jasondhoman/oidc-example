@@ -1,7 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
 import { useAuth } from 'react-oidc-context'
 
-function Authentication() {
+function Authentication({ children }: { children: ReactNode }) {
   const auth = useAuth()
   const subscribeToExpiry = useCallback(
     (notify: () => void) => auth.events.addAccessTokenExpired(notify),
@@ -32,28 +33,7 @@ function Authentication() {
       ) : auth.isAuthenticated && !isExpired && auth.user ? (
         <>
           <p>Signed in</p>
-          <dl>
-            {auth.user.profile.name && (
-              <>
-                <dt>Name</dt>
-                <dd>{auth.user.profile.name}</dd>
-              </>
-            )}
-            {auth.user.profile.preferred_username && (
-              <>
-                <dt>Username</dt>
-                <dd>{auth.user.profile.preferred_username}</dd>
-              </>
-            )}
-            {auth.user.profile.email && (
-              <>
-                <dt>Email</dt>
-                <dd>{auth.user.profile.email}</dd>
-              </>
-            )}
-            <dt>Subject</dt>
-            <dd>{auth.user.profile.sub}</dd>
-          </dl>
+          {children}
           <button type="button" onClick={() => void auth.signoutRedirect({ state: {} })}>
             Sign out
           </button>
@@ -61,7 +41,9 @@ function Authentication() {
       ) : (
         <>
           <p>{isExpired ? 'Your session has expired. Sign in again or sign out at your provider.' : 'Sign in with your OpenID Connect provider.'}</p>
-          <button type="button" onClick={() => void auth.signinRedirect()}>
+          <button type="button" onClick={() => void auth.signinRedirect({
+            state: { returnTo: window.location.pathname + window.location.search + window.location.hash },
+          })}>
             Sign in
           </button>
           {isExpired && (

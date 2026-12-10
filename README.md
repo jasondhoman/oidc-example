@@ -15,11 +15,13 @@ A React SPA that signs in with an OpenID Connect provider using authorization co
 
 Vite embeds `VITE_` variables in the browser bundle at build time; they are public, not secrets. Restart the dev server after changing them, and rebuild for deployment. Use HTTPS for the issuer except for local development on localhost or a loopback address.
 
-For another origin, port, or Vite base path, register the corresponding application base URL and that same URL with `?logout=1` appended. The host must serve the SPA at its base URL. Provider configuration varies; consult its documentation for SPA, CORS, and logout settings.
+For another origin, port, or Vite base path, register the corresponding application base URL and that same URL with `?logout=1` appended. Configure the host to serve the SPA entry point for client-side routes, including direct visits to `/about`, `/dashboard`, and `/profile`. Provider configuration varies; consult its documentation for SPA, CORS, and logout settings.
 
 ## Behavior and verification
 
 Sign in, confirm the returned profile, reload the same tab, and sign out. Verify that the app returns to the signed-out screen and the provider session also ends. The profile only shows claims the provider returns; email, name, and username may be absent.
+
+TanStack Router's `_public` layout contains Home and About; `_authenticated` contains Dashboard and Profile. Opening a protected page while signed out shows a sign-in prompt and returns to that page after sign-in. These client-side guards only control the UI; a protected API must enforce authorization independently.
 
 The local session and protocol state are stored in session storage for the current browser tab. Closing the tab ends local persistence but does not itself sign out at the provider. Automatic token renewal is disabled; when the session expires, sign in again. Provider logout requires the provider's end-session endpoint and can fail independently of local session removal; the app reports such failures.
 
