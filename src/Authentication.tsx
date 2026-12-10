@@ -18,7 +18,7 @@ function Authentication({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {auth.error && (
+      {auth.error && auth.error.source !== 'renewSilent' && (
         <div role="alert" className="error">
           <p>
             {isSignoutError

@@ -27,6 +27,7 @@ describe('OIDC configuration', () => {
       authority: 'http://localhost:8080/realm',
       client_id: 'client',
       redirect_uri: 'https://app.example/app/',
+      silent_redirect_uri: 'https://app.example/app/silent-callback.html',
       post_logout_redirect_uri: 'https://app.example/app/?logout=1',
       response_type: 'code',
       scope: 'openid profile',

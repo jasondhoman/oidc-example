@@ -30,6 +30,7 @@ export function getOidcConfig(
       authority,
       client_id,
       redirect_uri: appUrl,
+      silent_redirect_uri: new URL('silent-callback.html', appUrl).href,
       post_logout_redirect_uri: new URL('?logout=1', appUrl).href,
       response_type: 'code',
       scope: 'openid profile',

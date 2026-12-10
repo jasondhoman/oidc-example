@@ -1,9 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { WebStorageStateStore } from 'oidc-client-ts'
+import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
 import { AuthProvider } from 'react-oidc-context'
 import { getOidcConfig, getSigninCallbackError, getSigninReturnUrl } from './auth'
 import { router } from './router'
+import SessionMonitor from './SessionMonitor'
 import './index.css'
 import App from './App.tsx'
 
@@ -19,10 +20,17 @@ const callbackError = isLogoutCallback ? undefined : getSigninCallbackError(
   window.location.hash,
 )
 const clearCallbackUrl = () => router.history.replace(new URL(appUrl).pathname)
+const userManager = config.settings && new UserManager({
+  ...config.settings,
+  userStore: new WebStorageStateStore({ store: window.sessionStorage }),
+  stateStore: new WebStorageStateStore({ store: window.sessionStorage }),
+  automaticSilentRenew: true,
+  maxSilentRenewTimeoutRetries: 0,
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {!config.settings ? (
+    {!userManager ? (
       <main className="card">
         <h1>Configuration required</h1>
         <p role="alert">{config.error}</p>
@@ -36,10 +44,7 @@ createRoot(document.getElementById('root')!).render(
       </main>
     ) : (
       <AuthProvider
-        {...config.settings}
-        userStore={new WebStorageStateStore({ store: window.sessionStorage })}
-        stateStore={new WebStorageStateStore({ store: window.sessionStorage })}
-        automaticSilentRenew={false}
+        userManager={userManager}
         skipSigninCallback={isLogoutCallback}
         matchSignoutCallback={() => isLogoutCallback}
         onSigninCallback={(user) => {
@@ -51,7 +56,9 @@ createRoot(document.getElementById('root')!).render(
           clearCallbackUrl()
         }}
       >
-        <App />
+        <SessionMonitor manager={userManager}>
+          <App />
+        </SessionMonitor>
       </AuthProvider>
     )}
   </StrictMode>,
